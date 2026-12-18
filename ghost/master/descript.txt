@@ -17,4 +17,4 @@ shiori,yaya.dll
 icon,icon.ico
 icon.minimize,icon_minimize.ico
 
-homeurl,http://ssp.shillest.net/ghost/mobilemaster/
+homeurl,https://ponadocs.shillest.net/mobilemaster/

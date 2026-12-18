@@ -5,7 +5,7 @@ id,switch_L
 craftman,Wiz.
 craftmanw,Wiz★
 craftmanurl,http://www.2chu.net/wiz.stargazer/
-homeurl,http://ssp.shillest.net/ghost/mobilemaster-balloon/
+homeurl,https://ponadocs.shillest.net/mobilemaster/switch_L/
 
 origin.x,23
 origin.y,10
