@@ -83,6 +83,12 @@
 - さくらスクリプトで直接書く形（`\h\s[9]\n\n…\w9\w9\u\s[10]…`）のトークもある
 - 注意: 簡易記法の細かい約束は、推測で書かない。足すときは近くの既存のトークに合わせる
 
+## 配布の仕組み
+
+- push → `auto check` が通る → `auto deploy`（`.github/workflows/auto_deploy.yml`）が、`build-site.ps1` でサイトを作って Pages に出す。nar は Releases（タグ `latest`）にも置く
+- nar は 2 つ。`mobilemaster.nar`（バルーン同梱のゴースト本体。`build-site.ps1` が作る）と、`mobilemaster-balloon.nar`（バルーン switch_L 単体）。単体の nar は `build-nar.ps1` がゴーストのルートしか受け付けないので、`git archive --format=zip` で `switch_L/` の追跡ファイルを zip にして作る（`install.txt` が最上位に来る）
+- バルーンは自前の更新ファイルを持つ（`switch_L/descript.txt` に自前の `homeurl`）。`.updateignore` の `/switch_L/` で、ゴーストの更新ファイルからは外している。更新ファイルは Pages の `switch_L/` に出る
+
 ## 独自のルール
 
 - `ghost/master/descript.txt` の `homeurl`、`aya_string.dic` の `On_homeurl`、`switch_L/descript.txt` の `homeurl`、`.ukagaka/descript.txt` の `homeurl` は、配布先 URL（上の「このゴーストについて」）をそろえる。ゴーストの起動中は `On_homeurl` が優先される
