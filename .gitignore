@@ -31,7 +31,6 @@
 /ghost/master/icon/Thumbs.db
 /ghost/master/icon/*.spx
 /ghost/master/image/*.spx
-/ghost/master/messagetxt/*.bak
 
 # shell (other shells installed beside the ghost's own)
 /shell/moeless
