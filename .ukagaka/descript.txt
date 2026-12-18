@@ -6,7 +6,7 @@ sakura.name,マリ
 kero.name,CRTゅう
 has_terms,0
 craftman,[SSPBT/GL04]Team "GhostHackers"
-craftmanurl,http://ssp.shillest.net/
+craftmanurl,https://github.com/ponapalt/mobilemaster
 homeurl,https://ponadocs.shillest.net/mobilemaster/
 languages,Japanese
 tags,all-ages,original,female,non-human,tool,communicate

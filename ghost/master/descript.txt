@@ -9,7 +9,7 @@ title,MobileMaster
 
 balloon,switch_L
 
-craftmanurl,http://ssp.shillest.net/
+craftmanurl,https://github.com/ponapalt/mobilemaster
 sakura.name,ƒ}ƒŠ
 kero.name,CRT‚ã‚¤
 shiori,yaya.dll

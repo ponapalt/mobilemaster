@@ -7,7 +7,7 @@
 
 - 名前（`ghost/master/descript.txt` の `name`）: the "MobileMaster"（`id` は空、`title` は MobileMaster）
 - キャラクター（`sakura.name` / `kero.name`）: `\0` はマリ、`\1` は CRTゅう
-- 作者（`craftman` / `craftmanw`）: [SSPBT/GL04]Team "GhostHackers"（readme の著作権表示は SSPBT/GL04研 / Cherry Pot）。連絡先は ssp.shillest.net（`craftmanurl`）
+- 作者（`craftman` / `craftmanw`）: [SSPBT/GL04]Team "GhostHackers"（readme の著作権表示は SSPBT/GL04研 / Cherry Pot）。連絡先は https://github.com/ponapalt/mobilemaster （`craftmanurl`）
 - 配布先・ネットワーク更新の URL: ゴーストは https://ponadocs.shillest.net/mobilemaster/ （GitHub Pages）、同梱バルーン switch_L は https://ponadocs.shillest.net/mobilemaster/switch_L/
 - 元にしたテンプレートやゴースト: 「ゴーストテンプレート」（`aya_aitalk.dic` の見出し）。簡易記法は「あやりりす/EX」（yaya-dic の `aya_lilith`）
 - SHIORI: YAYA（`yaya.dll` 6.08.11.0、Tc608-11 = 600 系）。辞書の文字コードは Shift_JIS、SHIORI の出力は UTF-8（`ghost/master/yaya.txt` の `charset.*`）。保存ファイルは UTF-8
