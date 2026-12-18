@@ -1,0 +1,113 @@
+///////// 文　ゴーストテンプレート
+///////// 文字列リソース辞書
+
+//**** 文字列リソース *******************************************************************
+//---- ユーザー名 -----------------------------------------------------------------------
+On_username
+{
+	username
+}
+
+//---- ネットワーク更新の基準位置となるURL ----------------------------------------------
+On_homeurl
+{
+	'http://ssp.shillest.net/ghost/mobilemaster/'
+}
+
+//---- ポータルサイトのボタンキャプション -----------------------------------------------
+On_portalrootbutton.caption
+{
+	"ポータル"
+}
+
+//---- ポータルサイトのリスト -----------------------------------------------------------
+ポータルサイト : array
+{
+	'###Libretto Portal### | | '
+	"LIBRETTERS' NETWORK     | http://www.libretters.net/                             | "
+	'FTOSHIBA Libretto FAQ   | http://forum.nifty.com/ftoshiba/data/libretto/0100.htm | '
+	'ぬりかべHP              | http://www.kyoto2001.com/nuk/                          | '
+	'Libretto Fan            | http://homepage2.nifty.com/mniwa/librettofan/          | '
+	'さんぺいのページ        | http://www.libretters.net/~sanpei/                     | '
+	'-||'
+	'###Ghost Finder### | | '
+	'Marble Note             | http://marble.tarenari.jp/                             | '
+	'GHOST TOWN              | http://ghosttown.mikage.jp/                            | '
+	'何かゴーストセンター    | http://ngc.aqrs.jp/                                    | '
+}
+
+//---- 本体側おすすめサイトのボタンキャプション -----------------------------------------
+On_recommendrootbutton.caption
+{
+	"おすすめ"
+}
+
+//---- 本体側おすすめサイトのリスト -----------------------------------------------------
+おすすめ0 : array
+{
+	'###Shell Processing Unit### | | '
+	'Cherry Pot:基本部   | http://cherrypot.myweb.hinet.net/           | '
+	'SundayFish:追加表情 | http://fa-x.hp.infoseek.co.jp/              | '
+	'回空:眼鏡           | http://kenoglasses.nobody.jp/               | '
+	'名電工舎企画室:MiSP | http://mdk-kikakusitu.way-nifty.com/        | '
+	'TCG-檻の少女:みみ   | http://sgmh.sakura.ne.jp/tcg/               | '
+	'-||'
+	'###Ghost Processing Unit### | | '
+	'SSP BUGTRAQ        | http://ssp.shillest.net/                    | '
+	'the fifth moon.    | http://fifthmoon.tarenari.jp/               | '
+	'百花繚藍           | http://ryouran.mallotus-villosus.net/       | '
+	'謎の小部屋         | http://d.hatena.ne.jp/kinapapa/             | '
+	'桜霞庵             | http://rubious.sakura.ne.jp/                | '
+	'しんぷるいずべた～ | http://news-fresh-green.hp.infoseek.co.jp/  | '
+	'-||'
+	'###Ghost Scripting Library### | | '
+	'YAYA               | http://emily.shillest.net/ayaya/            | '
+	'華和梨             | http://kawari.sourceforge.net/              | '
+	'里々               | http://www.geocities.jp/poskoma/            | '
+}
+
+//---- kero側おすすめサイトのボタンキャプション -----------------------------------------
+On_kero.recommendbuttoncaption
+{
+	'機能実行'
+}
+
+//---- kero側おすすめサイトのリスト -----------------------------------------------------
+おすすめ1
+{
+	_menu = メニューリスト
+	_c1 = CHR(1)
+	_array = IARRAY
+	
+	foreach _menu ; _text {
+		_text2 = SPLIT(_text,_c1)
+		_array ,= _text2[0] + '|script:\![raise,OnChoiceSelect,' + _text2[1] + ']|'
+	}
+	_array
+}
+
+//---- ネットワーク更新ボタンのキャプション ---------------------------------------------
+On_updatebutton.caption
+{
+	'ファームウェア更新'
+}
+
+//---- readmeボタンのキャプション -------------------------------------------------------
+On_readmebutton.caption
+{
+	'最初にお読みください'
+}
+
+//---- 消滅指示ボタンのキャプション -----------------------------------------------------
+On_vanishbutton.caption
+{
+	'シャットダウン'
+}
+
+//---- 消滅指示ボタン表示切り替え -------------------------------------------------------
+On_vanishbutton.visible
+{
+	//---- "0"で非表示、それ以外で表示
+	'1'
+}
+

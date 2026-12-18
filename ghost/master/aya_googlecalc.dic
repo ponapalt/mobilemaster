@@ -1,0 +1,89 @@
+/*------------------------------------------------------
+	AYA汎用辞書
+	GoogleCalc(SSP限定)
+------------------------------------------------------*/
+
+//使い方：GoogleCalcExec('1+1')
+//結果の受け取り方：GoogleCalcComplete _argv[0] / GoogleCalcFailure
+
+GoogleCalcFailure
+{
+	'\u\s[10]\h\s[4]計算に失敗しました……\w9\w9\u計算式が間違っとるか、\w5そもそもネットにつながっとらんとかやね。'
+}
+
+GoogleCalcComplete
+{
+	'\u\s[10]\h\s[5]計算できました！\w9'
+	--
+	_arr = SPLIT(_argv[0],'=',2)
+	"\f[bold,true]\n\n[half]%(_arr[0]) = \n\n[half]\f[height,18]%(_arr[1])\f[height,default]\f[bold,default]\n\n[half]"
+	--
+	'\w9です！\w9\nすごいでしょ！\w9\w9\u……Google様に丸投げしとるだけやないかい。'
+}
+
+//************************************************************
+// ここから下は処理用スクリプト
+//************************************************************
+
+GoogleCalcExec
+{
+	'\C\![execute,http-get,"http://www.google.co.jp/search","--param=hl=ja&ie=UTF-8&oe=UTF-8&q='
+	--
+	GETSTRURLENCODE(_argv[0],"UTF-8")
+	--
+	'",--param-charset=UTF-8,--timeout=10,--file=googlecalc.html,--async=OnGoogleCalc]'
+}
+
+#define GOOGLECALC_FILE 'var/googlecalc.html'
+
+OnGoogleCalc
+{
+	_dummy = FCHARSET(1)
+	if ! FOPEN(GOOGLECALC_FILE,'r') {
+		GoogleCalcFailure('fileopen')
+		return
+	}
+	
+	_calcdata = ''
+	while 1 {
+		_r = FREAD(GOOGLECALC_FILE)
+		if _r == -1 {
+			break
+		}
+		if STRSTR(_r,'calc_img.gif',0) >= 0 {
+			_calcdata = _r
+		}
+	}
+	
+	_dummy = FCLOSE(GOOGLECALC_FILE)
+	//_dummy = FDEL(GOOGLECALC_FILE)
+	
+	_calcdata = (RE_SPLIT(_calcdata,'<h2 class=r .+?>',2))[1]
+	_calcdata = (RE_SPLIT(_calcdata,'</h2>',2))[0]
+	
+	_calcdata = RE_REPLACE(_calcdata,'</?b>','')
+	
+	_calcdata = REPLACE(_calcdata,' ','')
+	
+	_calcdata = REPLACE(_calcdata,'<sup>','\f[sup,true]')
+	_calcdata = REPLACE(_calcdata,'</sup>','\f[sup,false]')
+	_calcdata = REPLACE(_calcdata,'<sub>','\f[sub,true]')
+	_calcdata = REPLACE(_calcdata,'</sub>','\f[sub,false]')
+	
+	_calcdata = REPLACE(_calcdata,'&#215;','×')
+	_calcdata = RE_REPLACE(_calcdata,'<.+?>','')
+	
+	if STRLEN(_calcdata) == 0 {
+		GoogleCalcFailure('parser')
+		return
+	}
+	
+	GoogleCalcComplete(_calcdata)
+}
+
+OnGoogleCalcFailure
+{
+	GoogleCalcFailure(reference[4])
+	return
+}
+

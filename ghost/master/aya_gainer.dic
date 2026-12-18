@@ -1,0 +1,83 @@
+//---- デバッグ用UI
+Choice_Gainer
+{
+	_result = FUNCTIONEX('saori/gainer.dll','search')
+	if TOINT(_result) == 0 {
+		'\h\s[4]Gainer基板が見当たりません……\e'
+		return
+	}
+	
+	//---- トーク頻度の調整
+	'\h\s[5]Gainerでいろいろ試せます。\n\n[half]\_q'
+	--
+	メニュー('7セグLEDタイマー','Choice_Gainer_Timer') + '\n' ; --
+	メニュー('フルカラーLED表示','Choice_Gainer_ColorLED') + '\n' ; --
+	
+	'\n[half]' ; --
+	
+	メニュー('メインメニューに戻る','Choice_OpenMenu2nd') + '\n' ; --
+	メニュー('設定終了','Choice_CANCEL')
+}
+
+Choice_Gainer_Timer
+{
+	_result = FUNCTIONEX('saori/gainer.dll','configuration','0','7')
+	
+	'\h\s[5]何分タイマーを設定しますか？\w9\n数値を教えてください。\w9\w9\u「何分」の数字だけ入れるんやで。\![open,inputbox,On_InputGainerTimer]'
+}
+
+TimerSecToText
+{
+	_min = timer_second / 60
+	_sec = timer_second - (_min * 60)
+	
+	STRFORM('$02d.$02d',_min,_sec)
+}
+
+On_InputGainerTimer
+{
+	_n = TOINT(ZEN2HAN(reference[0]))
+	if _n <= 0 {
+		'\h\s[4]そんな時間測定できません……'
+		return
+	}
+	
+	timer_second = _n * 60
+	_result = FUNCTIONEX('saori/gainer.dll','scan7segLED','0',TimerSecToText(timer_second))
+	
+	"\h\s[5]それでは、\w5%(_n)分後にお知らせしますね。\![timerraise,1000,0,OnGainerTimerSec]"
+}
+
+OnGainerTimerSec
+{
+	if timer_second != 0 {
+		timer_second -= 1
+	}
+	_result = FUNCTIONEX('saori/gainer.dll','scan7segLED','0',TimerSecToText(timer_second))
+	
+	if timer_second == 0 {
+		"\h\s[5]\![timerraise,0,0,OnGainerTimerSec]%(username)、\w5時間ですよ～。"
+	}
+}
+
+///////////////////////////////////
+
+Choice_Gainer_ColorLED
+{
+	_result = FUNCTIONEX('saori/gainer.dll','configuration','0','1')
+	
+	"\u\s[10]\h\s[5]それでは、光らせたい色を指定してください。\![open,dialog,color,--id=OnGainerColorLED,--title=フルカラーLED表示色選択]"
+}
+
+OnGainerColorLED
+{
+	_a = SPLIT(reference[2],',')
+	for _i = 0 ; _i < 3 ; _i++ {
+		_n = TOINT(_a[_i])
+		_a[_i] = _n * _n / 255
+	}
+	_result = FUNCTIONEX('saori/gainer.dll','analogOutput','0',_a)
+	
+	"\h\s[5]\f[height,100]\f[color,%(reference[2])]■\f[height,default]\f[color,default]この色ですね？"
+	
+}

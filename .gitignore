@@ -1,0 +1,64 @@
+# Converted from the svn:ignore properties of the SVN working copy.
+# Each entry is anchored to the directory where the property was set (svn:ignore is not recursive).
+
+# output of scripts/build-nar.ps1 and scripts/build-site.ps1
+/build/
+
+# ghost root
+/*.dau
+/profile.txt
+/ngm.dat
+/updates.txt
+/*.nar
+/*.spx
+/Thumbs.db
+
+# ghost/master
+/ghost/master/*.dau
+/ghost/master/profile.txt
+/ghost/master/ngm.dat
+/ghost/master/updates.txt
+/ghost/master/*.nar
+/ghost/master/*_variable.cfg
+/ghost/master/profile
+/ghost/master/ssp_shiori_log.txt
+/ghost/master/var
+/ghost/master/*.bak
+/ghost/master/*.log
+/ghost/master/*.tmp
+/ghost/master/*.ilk
+/ghost/master/*.spx
+/ghost/master/icon/Thumbs.db
+/ghost/master/icon/*.spx
+/ghost/master/image/*.spx
+/ghost/master/messagetxt/*.bak
+
+# shell (other shells installed beside the ghost's own)
+/shell/moeless
+/shell/damasi
+/shell/yodaka
+/shell/y
+/shell/noise
+/shell/dot
+/shell/master - test
+/shell/hako
+/shell/youusagi
+/shell/imo
+/shell/tiri
+/shell/asako
+/shell/sirokuro
+/shell/Herz
+/shell/test
+/shell/001
+
+# shell/master
+/shell/master/*.db
+/shell/master/profile
+/shell/master/*.tmp
+/shell/master/Thumbs.db
+/shell/master/*.spx
+
+# balloon (switch_L)
+/switch_L/Thumbs.db
+/switch_L/updates2.dau
+/switch_L/*.spx

@@ -1,0 +1,108 @@
+///////// バッテリー残量表示機能
+
+ゴースト起動前の処理.バッテリー
+{
+	バッテリー状態通知 = 0
+}
+
+ゴースト終了前の処理.バッテリー
+{
+	ERASEVAR('バッテリー状態通知')
+	ERASEVAR('バッテリー残り割合')
+	ERASEVAR('バッテリー残り時間')
+	ERASEVAR('電源状態')
+}
+
+//％,time,offline/online(/backup)
+OnBatteryNotify : void
+{
+	バッテリー残り割合 = TOINT(reference[0])
+	バッテリー残り時間 = TOINT(reference[1])
+	
+	if reference[2] == 'online' {
+		電源状態 = "△AC"
+	}
+	else {
+		電源状態 = "▼DC"
+	}
+	
+	if バッテリー残り割合 < 0 {
+		return
+	}
+	
+	バッテリー状態通知 = 1
+	if reference[2] != 'online' && reference[2] != 'offline' { //状態不明
+		return
+	}
+		
+	_num = 0
+	if バッテリー残り割合 {
+		_num = バッテリー残り割合 * 14 / 100;
+	}
+	
+	if reference[2] == 'online' && バッテリー残り割合 == 100 {
+		iconname = 'icon.ico'
+	}
+	else {
+		iconname = "icon/batt_%(reference[2])_%(STRFORM('$02u',_num)).ico"
+	}
+	
+	if ! バッテリー状態通知無効 {
+		if basewarename == 'SSP' { //いまのところSSPのみ\C対応のためはやめに通知可能
+			SHIORI3FW.SetDelayEvent('OnBatteryDelayEvent',1)
+		}
+		else {
+			SHIORI3FW.SetDelayEvent('OnBatteryDelayEvent',5)
+		}
+	}
+}
+
+//遅延発生イベント
+BatteryTag
+{
+	"\![set,trayicon,%(iconname),"
+	--
+	'"the ""MobileMaster""\n'
+	--
+	"%(電源状態) - %(バッテリー残り割合)％"
+	--
+	if バッテリー残り時間 > 0 {
+		_s = バッテリー残り時間
+		_h = _s / 3600
+		_s -= _h * 3600;
+		_m = _s / 60;
+		_s -= _m * 60;
+		
+		_t = '／'
+		if _h {
+			_t += "%(_h)時間"
+		}
+		if _m {
+			_t += "%(_m)分"
+		}
+		_t += "%(_s)秒"
+		_t
+	}
+	--
+	'"]'
+}
+
+OnBatteryDelayEvent
+{
+	if iconname && STRLEN(iconname) && ! バッテリー状態通知無効 {
+		"\C%(BatteryTag)\e"
+	}
+}
+
+BatteryTrayIconInit
+{
+	if iconname && STRLEN(iconname) && ! バッテリー状態通知無効 {
+		if SHIORI3FW.GetDelayEvent[0] == 'OnBatteryDelayEvent' {
+			SHIORI3FW.SetDelayEvent('',0)
+		}
+		BatteryTag
+		return
+	}
+	
+	''
+}

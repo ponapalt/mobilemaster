@@ -1,0 +1,7 @@
+charset,Shift_JIS
+type,ghost
+name,the "MobileMaster"
+directory,mobilemaster
+
+balloon.directory,switch_L
+balloon.source.directory,switch_L

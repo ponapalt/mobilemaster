@@ -1,0 +1,897 @@
+///////// 文　ゴーストテンプレート
+///////// メニュー処理辞書
+
+//**** メインメニューの展開 *************************************************************
+
+//---- メインメニュー展開 ---------------------------------------------------------------
+OpenMenu
+{
+	'\u\s[10]\h\s[5]はい、\w5何でしょう？'
+	--
+	OpenMenuShared
+}
+
+Choice_OpenMenu2nd
+{
+	'\u\s[10]\h\s[0]戻りました。'
+	--
+	OpenMenuShared
+}
+
+//メニューリスト
+メニューリスト : array
+{
+	_chr1 = CHR(1)
+	
+	'なにか話して(F12)' + _chr1 + 'Choice_AITALK'
+	if 音楽情報取得可能 {
+		'Now Playing(F11)' + _chr1 + 'Choice_NOWPLAYING'
+	}
+
+	'コントロールパネル' + _chr1 + 'Choice_CONTROL_PANEL'	
+	if プラグインの存在('8F8BCFB8-B27A-456f-9BA0-551484856DDC') {
+		'便利機能' + _chr1 + 'Choice_SWISSARMY'
+	}
+	
+	if OS情報取得 {
+		'システム情報' + _chr1 + 'Choice_SYSTEM_INFO'
+	}
+	
+	'Gainer制御' + _chr1 + 'Choice_Gainer'
+	'デバッグ' + _chr1 + 'Choice_DEBUG'
+}
+
+//**** ツールチップ *****************************************************************
+バルーンツールチップChoice_AITALK {
+	"%(reference[0])\n何か適当に喋ります。F12キーでも実行できます。"
+}
+バルーンツールチップChoice_CONTROL_PANEL {
+	"%(reference[0])\n様々な設定を行います。"
+}
+バルーンツールチップChoice_SYSTEM_INFO {
+	"%(reference[0])\n現在動作中のシステムの情報です。"
+}
+バルーンツールチップChoice_DEBUG {
+	"%(reference[0])\n開発者向けデバッグ機能です。"
+}
+バルーンツールチップChoice_Gainer {
+	"%(reference[0])\nGainer系基板を持っている方向けの遊びです。"
+}
+
+//メニュー開く（メイン処理）
+OpenMenuShared
+{
+	'\n\n[half]\_q'
+	--
+	_menu = メニューリスト
+	_c1 = CHR(1)
+	_script = ''
+	
+	半分メニュー初期化
+	foreach _menu ; _text {
+		_script += 半分メニュー(SPLIT(_text,_c1))
+	}
+	_script += 半分メニュー終了
+	
+	_script
+	--
+	
+	'\n[half]' ; --
+	
+	メニュー('メニューを閉じる','Choice_CANCEL')
+	--
+	'\_q'
+	
+	marker = 'MARI @ '
+	marker += "%(GETSETTING('coreinfo.name')):%(GETSETTING('charset.output')) Mode/%(GETSETTING('coreinfo.version'))"
+	
+	if バッテリー状態通知 {
+		marker += ' BATT=' + バッテリー残り割合 + '%'
+		if バッテリー残り時間 >= 0 {
+			marker += '(' + TOSTR(バッテリー残り時間 / 60) + ':' + TOSTR(バッテリー残り時間 % 60) + ')'
+		}
+	}
+}
+
+
+//**** メニュー項目選択 *****************************************************************
+
+//---- メインメニュー
+Choice_AITALK
+{
+	//---- 明示的にAIトーク開始を指示
+	OnAiTalk
+}
+
+Choice_SYSTEM_INFO
+{
+	'\u\s[10]\h\s[5]\*現在動作中のシステム情報です。\n\n[half]\_q'
+	--
+	_tmp = SPLIT(OS情報,',')
+	_OS名 = 'OS情報不明'
+	_OSVer = TOINT(TOREAL(_tmp[1]) * 10) //4.0なら40になります
+	if _tmp[0] == 'WindowsNT' {
+		if _OSVer == 60 {
+			_OS名 = 'Windows Vista'
+		}
+		elseif _OSVer == 51 {
+			_OS名 = 'Windows XP'
+		}
+		elseif _OSVer == 50 {
+			_OS名 = 'Windows 2000'
+		}
+		elseif _OSVer == 40 {
+			_OS名 = 'Windows NT 4.0'
+		}
+	}
+	elseif _tmp[0] == 'Windows9x' {
+		if _OSVer == 49 {
+			_OS名 = 'Windows Me'
+		}
+		elseif _OSVer == 41 {
+			_OS名 = 'Windows 98'
+		}
+		elseif _OSVer == 40 {
+			_OS名 = 'Windows 95'
+		}
+	}
+	"\![*]OS：%(_OS名)\n"
+	--
+	_tmp = SPLIT(CPU情報,',')
+	_mhz = TOINT(_tmp[1])
+	if _mhz > 1000 {
+		"\![*]CPU：%(_tmp[0]) %(TOREAL(_mhz) / 1000)GHz\n"
+	}
+	else {
+		"\![*]CPU：%(_tmp[0]) %(_mhz)MHz\n"
+	}
+	--
+	_discinfo = "\![*]HDD/SMART："
+	_i = 0
+	while 1 {
+		_result = FUNCTIONEX('saori/advanced_sysinfo.dll','get_drive_info',_i)
+		if _result != '' {
+			_discinfo += "\f[bold,true]\__q[OnDisplayDiscInfo,%(_i)]ID＝%(_i)/"
+			if _result == 'Normal' {
+				_discinfo += "\f[color,0,0,200]正常"
+			}
+			elseif _result == 'Warning' {
+				_discinfo += "\f[color,150,150,0]注意"
+			}
+			else {
+				_discinfo += "\f[color,250,0,0]異常"
+			}
+			_discinfo += "\f[color,default]\f[bold,default]\__q ";
+		}
+		else {
+			break;
+		}
+		_i++
+	}
+	_discinfo += "\n"
+	_discinfo
+	--
+	
+	_Librettoフラグ1 = 0
+	if _tmp[0] == 'Transmeta' || _tmp[0] == 'GenuineTMx86' {
+		_Librettoフラグ1 = 1
+	}
+	--
+	_tmp = SPLIT(メモリ情報,',')
+	"\![*]メモリ：%(TOINT(_tmp[0]) / 1024)MB（仮想メモリ：%(TOINT(_tmp[1]) / 1024)MB）\n"
+	--
+	'\n[half]\_q' ; --
+	
+	if _Librettoフラグ1 && 画面解像度X == 1280 && 画面解像度Y == 600 {
+		"\h\s[2]って、\w5し～ちゃん、\w5これたぶんLibretto Lシリーズです！\n\n[half]\w9\w9\uうーむ、\w5%(sakuraname)の上で%(sakuraname)が動いとるんか……"
+	}
+	elseif _OS名 == 'Windows Me' {
+		"\h\s[26]どじっこさんになっちゃいました……\n\n[half]\w9\w9\uいや、\w5Windows Me積まれたからってわざわざドジる必要はないやろ。"
+	}
+	--
+	'\h\_q' ; --
+	メニュー('メインメニューに戻る','Choice_OpenMenu2nd') + '\n' ; --
+	メニュー('メニューを閉じる','Choice_CANCEL')
+}
+
+OnDisplayDiscInfo
+{
+	_result = FUNCTIONEX('saori/advanced_sysinfo.dll','get_drive_info',reference[0])
+	
+	_model = ''
+	_serial = ''
+	_firmware = ''
+	_sector = ''
+	_text = '\f[bold,true]ID\f[bold,default]| 現| 悪| 限|生の値|説明\n'
+	smart_value_to_write = IARRAY
+	
+	_n = ARRAYSIZE(valueex)
+	for _i = 0 ; _i < _n ; _i++ {
+		_v = SPLIT(valueex[_i],CHR(1),2)
+		
+		if _v[0] == 'ModelNumber' {
+			_model = _v[1]
+			smart_value_to_write ,= "Model=%(_v[1])"
+		}
+		elseif _v[0] == 'SerialNumber' {
+			_serial = _v[1]
+			smart_value_to_write ,= "Serial #=%(_v[1])"
+		}
+		elseif _v[0] == 'FirmwareRev' {
+			_firmware = _v[1]
+			smart_value_to_write ,= "Firmware Revision=%(_v[1])"
+		}
+		elseif _v[0] == 'SectorCount' {
+			_sector = _v[1]
+			smart_value_to_write ,= "Num. of Sector=%(_v[1])"
+		}
+		elseif _v[0] == 'SMARTValue' {
+			_vs = SPLIT(_v[1],',')
+			
+			_id = TOINT(_vs[0])
+			_raw = TOINT(_vs[6])
+			
+			//_text += ""
+			if TOINT(_vs[3]) <= TOINT(_vs[5]) {
+				_text += "\f[color,250,0,0]"
+			}
+			elseif TOINT(_vs[4]) <= TOINT(_vs[5]) {
+				_text += "\f[color,150,150,0]"
+			}
+			elseif (_id == 5 || _id == 196 || _id == 197 || _id == 198) && _raw > 0 {
+				_text += "\f[color,150,150,0]"
+			}
+			else {
+				_text += "\f[color,0,0,200]"
+			}
+			_idtext = STRFORM('$02X',_id)
+			_values = STRFORM('$ 3u|$ 3u|$ 3u|',TOINT(_vs[3]),TOINT(_vs[4]),TOINT(_vs[5]))
+			
+			if _id == 194 {
+				_values += STRFORM('$ 4u',BITWISE_AND(_raw,255)) + '℃'
+			}
+			else {
+				if _raw <= 999999 {
+					_values += STRFORM('$ 6u',_raw)
+				}
+				else {
+					_values += STRFORM('$ 6X',_raw)
+				}
+			}
+			
+			_text += "\f[bold,true]%(_idtext)\f[bold,default]|%(_values)"
+			_text += "\f[color,default]|"
+			if _vs[2] == '' {
+				_text += '(不明な情報)'
+			}
+			else {
+				_text += _vs[2]
+			}
+			_text += "\n"
+			smart_value_to_write ,= "SMART=" + JOIN(_vs,',')
+		}
+	}
+	
+	"\u\s[10]\h\s[0]\b[2]\_q\_n\*"
+	--
+	"\f[bold,true]%(reference[0])：%(_model)\f[bold,default]\n"
+	--
+	"ID:%(_serial)/セクタ数%(_sector)\n\n[half]"
+	--
+	_text
+	--
+	'\n[half]' ; --
+	メニュー('システム情報に戻る','Choice_SYSTEM_INFO') + '\n' ; --
+	メニュー('メニューを閉じる','Choice_CANCEL')
+}
+
+OnWriteDiscInfo
+{
+	_v = FUNCTIONEX('saori/advanced_sysinfo.dll','get_special_folder_path','Desktop')
+	_v += "\\SMART.TXT"
+	_t = FOPEN(_v,'w')
+	_n = ARRAYSIZE(smart_value_to_write)
+	for _i = 0 ; _i < _n ; _i++ {
+		_t = FWRITE(_v,smart_value_to_write[_i])
+	}
+	_t = FCLOSE(_v)
+	
+	OnDisplayDiscInfo(reference)
+}
+
+DispTime
+{
+	_a = TOINT(_argv[0])
+	_m = _a / 60
+	_s = _a - (_m*60)
+	
+	if _m > 0 {
+		"%(_m)分"
+	}
+	--
+	if _s > 0 {
+		"%(_s)秒"
+	}
+}
+
+Choice_CONTROL_PANEL
+{
+	if _argc {
+		'\_q\u\s[10]\h\s[5]いろいろ設定できます。\n\n'
+	}
+	else {
+		'\u\s[10]\h\s[5]いろいろ設定できます。\n\n\_q'
+	}
+	--
+	メニュー("処理速度を変えて：%(DispTime(aitalkinterval))間隔",'Choice_TALKINTERVAL') + '\n' ; --
+	メニュー("呼び方を変えて欲しい：%(username)",'Choice_NAME') + '\n' ; --
+	メニュー("音楽情報表示言語：%(音楽情報表示言語)",'Choice_MUSIC_LANG') + '\n' ; --
+	
+	if headline_title {
+		メニュー('RSSのタイトル短縮：<ON> OFF','Choice_CONTROL_PANEL_HEADLINE')
+	}
+	else {
+		メニュー('RSSのタイトル短縮：ON <OFF>','Choice_CONTROL_PANEL_HEADLINE')
+	}
+	
+	
+	-- ; '\n' ; --
+	
+	'\n[half]' ; --
+	
+	メニュー('メインメニューに戻る','Choice_OpenMenu2nd') + '\n' ; --
+	メニュー('設定終了','Choice_CANCEL')
+}
+
+Choice_CONTROL_PANEL_HEADLINE
+{
+	if headline_title {
+		headline_title = 0
+	}
+	else {
+		headline_title = 1
+	}
+	Choice_CONTROL_PANEL(1)
+}
+
+Choice_NAME
+{
+	'\u\s[10]\h\s[5]それでは、\w5どう呼びましょうか。\w9\n敬称はなしでお願いしますね。\![open,inputbox,On_InputNameMenu_1]'
+}
+
+On_InputNameMenu_1
+{
+	_kflag = 0
+	if ( KeisyouFinder(reference[0]) ) {
+		if (KeisyouCutter(reference[0]) + 'さん') == reference[0] {
+			reference[0] = KeisyouCutter(reference[0])
+		}
+		else {
+			_kflag = 1
+		}
+	}
+	
+	username_saved = さくらスクリプト無効化(reference[0])
+	username_new = KeisyouCutter(username_saved) + 'さん'
+
+	if _kflag {
+		"\u\s[10]\h\s[4]あの……すいません。\w9\n敬称はなしでとお伝えしたはずなのですが……。\![*]\q[%(username_saved) と呼んでほしい,On_InputNameMenu_Special]\n\![*]\q[%(username_new) と呼んでほしい,On_InputNameMenu_End]"
+		return
+	}
+	
+	On_InputNameMenu_End
+}
+
+On_InputNameMenu_Special
+{
+	username = username_saved
+	ERASEVAR('username_saved')
+	ERASEVAR('username_new')
+	
+	InputNameMenuShared
+}
+
+On_InputNameMenu_End
+{
+	username = username_new
+	ERASEVAR('username_saved')
+	ERASEVAR('username_new')
+	
+	InputNameMenuShared
+}
+
+InputNameMenuShared
+{
+	"\u\s[10]\h\s[5]はい、\w5%(username)ですね。\n承りました。"
+	--
+	'\h\_q\n\n[half]'
+	--
+	メニュー('コントロールパネルに戻る','Choice_CONTROL_PANEL') + '\n' ; --
+	メニュー('設定終了','Choice_CANCEL')
+}
+
+Choice_TALKINTERVAL
+{
+	//---- トーク頻度の調整
+	'\h\s[5]どのくらいが良いでしょうか？\n\n[half]\_q'
+	--
+	メニュー('高速モード(うるさい)','TALKMAX') + '\n' ; --
+	メニュー('LongRunモード(ふつう)','TALKNORMAL') + '\n' ; --
+	メニュー('省電力モード(静かに)','TALKPOOR') + '\n' ; --
+	メニュー('スリープモード(黙ってて)','TALKNONE') + '\n' ; --
+	
+	'\n[half]' ; --
+	
+	メニュー('コントロールパネルに戻る','Choice_CONTROL_PANEL') + '\n' ; --
+	メニュー('設定終了','Choice_CANCEL')
+}
+
+Choice_CANCEL
+{
+	//---- キャンセルされた
+	"\h\s[0]はい、\w5わかりました。\e"
+}
+
+//---- トーク頻度
+TALKMAX
+{
+	//---- うるさく話す(30秒間隔)
+	aitalkinterval = 30
+	"\u\s[10]\h\s[5]CPUフルパワーですっ！\w9\w9\u電源食い尽くして止まるのが早いか、\w5ネタ切れが早いか、\w5どっちやろね。\w9\w9\h\s[4]\n\n……し～ちゃんのいじわる。"
+	
+	"\u\s[10]\h\s[5]はい！\w9フルパワーで頑張ります！\w9\w9\u過剰なオーバークロックは、\w5寿命縮めるで？"
+	--
+	'\h\_q\n\n[half]'
+	--
+	メニュー('コントロールパネルに戻る','Choice_CONTROL_PANEL') + '\n' ; --
+	メニュー('設定終了','Choice_CANCEL')
+}
+
+TALKNORMAL
+{
+	//---- ふつうに話す(3分間隔)
+	aitalkinterval = 180
+	"\u\s[10]\h\s[6]LongRunモードです。\w9\w9\u省電力とパワーの両立や。\w9\nどっちもちゅ～とはんぱやっちゅうことやね。\w9\w9\h\s[3]\n\nう～ん……"
+	--
+	'\h\_q\n\n[half]'
+	--
+	メニュー('コントロールパネルに戻る','Choice_CONTROL_PANEL') + '\n' ; --
+	メニュー('設定終了','Choice_CANCEL')
+}
+
+TALKPOOR
+{
+	//---- 静かに話す(5分間隔)
+	aitalkinterval = 300
+	"\u\s[10]\h\s[6]省電力モードです。\w9\w9\u要するに、\w5トロクサいドジっ娘モードや。\w9\w9\h\s[3]\n\n……確かに遅いですけど、\w5ドジじゃありませんよ……"
+	--
+	'\h\_q\n\n[half]'
+	--
+	メニュー('コントロールパネルに戻る','Choice_CONTROL_PANEL') + '\n' ; --
+	メニュー('設定終了','Choice_CANCEL')
+}
+
+TALKNONE
+{
+	//---- 話さない
+	aitalkinterval = 0
+	"\u\s[10]\h\s[401]………………。\w9\w9\uあ～。\w9\n%(sakuraname)、\w5喋んなとは言うとるけどスリープに入れっちゅうことやないから。\w9\w9\h\s[2]\n\nあ、\w5ごめんなさいっ！"
+	--
+	'\h\_q\n\n[half]'
+	--
+	メニュー('コントロールパネルに戻る','Choice_CONTROL_PANEL') + '\n' ; --
+	メニュー('設定終了','Choice_CANCEL')
+}
+
+//---- デバッグ用UI
+Choice_DEBUG
+{
+	//---- トーク頻度の調整
+	'\h\s[5]いろいろ試せます。\n\n[half]\_q'
+	--
+	メニュー('AYA命令直接実行','Choice_DEBUG_EXEC') + '\n' ; --
+	メニュー('AYA式計算テスト','Choice_DEBUG_CALC') + '\n' ; --
+	メニュー('画像表示テスト','Choice_DEBUG_PICS') + '\n' ; --
+	メニュー('コモンダイアログ','Choice_DEBUG_DLG') + '\n' ; --
+	メニュー('DelayEvent','Choice_DEBUG_DELAY') + '\n' ; --
+	
+	'\n[half]' ; --
+	
+	メニュー('メインメニューに戻る','Choice_OpenMenu2nd') + '\n' ; --
+	メニュー('設定終了','Choice_CANCEL')
+}
+
+Choice_DEBUG_DLG
+{
+	//---- トーク頻度の調整
+	'\h\s[5]ダイアログ関連です。\n\n[half]\_q'
+	--
+	メニュー('ファイル選択','script:\![open,dialog,open,--id=TESTOPEN,--title=ファイル選択テスト]') + '\n' ; --
+	メニュー('ファイル保存','script:\![open,dialog,save,--id=TESTSAVE,--title=ファイル保存テスト]') + '\n' ; --
+	メニュー('色選択','script:\![open,dialog,color,--id=TESTCOLOR,--title=色選択テスト]') + '\n' ; --
+	
+	'\n[half]' ; --
+	
+	メニュー('デバッグに戻る','Choice_DEBUG') + '\n' ; --
+	メニュー('設定終了','Choice_CANCEL')
+}
+
+OnSystemDialogCancel
+{
+	"\u\s[10]\h\s[5]キャンセルしました。"
+}
+
+OnSystemDialog
+{
+	if reference[1] == 'TESTOPEN' {
+		"\h%(reference[2])を指定しました。ファイルサイズは%(FSIZE(reference[2]))バイトです。"
+	}
+	elseif reference[1] == 'TESTSAVE' {
+		"\h%(reference[2])を指定しました。"
+	}
+	else {
+		"\h\f[bold,true]\f[height,18]\f[color,%(reference[2])]この色を選びました。"
+	}
+}
+
+Choice_DEBUG_PICS
+{
+	"\b[2]\_q"
+	--
+	"\f[bold,true]PNG Format Test\f[bold,default]\nG1\_b[image/basn0g01.png,inline,opaque] G2\_b[image/basn0g02.png,inline,opaque] G4\_b[image/basn0g04.png,inline,opaque] G8\_b[image/basn0g08.png,inline,opaque] G16\_b[image/basn0g16.png,inline,opaque]\nC8\_b[image/basn2c08.png,inline,opaque] C16\_b[image/basn2c16.png,inline,opaque]\nCP1\_b[image/basn3p01.png,inline,opaque] CP2\_b[image/basn3p02.png,inline,opaque] CP4\_b[image/basn3p04.png,inline,opaque] CP8\_b[image/basn3p08.png,inline,opaque]\nGA8\_b[image/basn4a08.png,inline,opaque] GA16\_b[image/basn4a16.png,inline,opaque] CA8\_b[image/basn6a08.png,inline,opaque] CA16\_b[image/basn6a16.png,inline,opaque]"
+	--
+	"\n\n\f[bold,true]data: URI Test\f[bold,default]\n"
+	--
+	'PNG\_b["data:image/png;base64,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",inline,opaque]'
+	--
+	' JPEG\_b["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQIAdgB2AAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCAAgACADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDyzRtNk1mw1u/KEW+nWRmyRxu+X9R5g/KvSdH0BG/Zr166jYSSwOl4COqPHtJ/EBWH40vgex0EfAfxRrWo3FjaDVIbuO0mu5VQM5LlNme5wgwP7tdh8N7aLVfg549stPDyQXt1KbMmNkDLcQIy7cgcbnIFYVJXbt0kvw/4J3Uoqmlfqn+P/AMvxRoTeNvgrpHjvw5H5Gt6NasViC/PIsbfPEfYBeB6j3rzCbxHrPg3TtL1jSS0Gk63Zm6gVcsqEMRLGB6o/wC8A/uyMK7T4sQ+J/DPw6vtM0rUrrTdHl8YXsN7Jb/KxhdVkjUsOQuWbgYB71n+O/Bkdn+yvYapa6VFb3mm7J5JmtwjzxG4ZYnPcgxytk9wo9BXZTozhQVW/ut2t6mFSSlLle9t/Q8uXwn4pnbTJLq3uNb0cQKlk8J/comOg7L3J79c8g4+0/gN4STQvhfplhNBcQl3E7xTqA4IcsBwTld33SeoA7Gvjv4GfEbXPCbRWttc+bp4fdJbO5BUd2jYAlfcAH6Ht9b6L8afBs+iRXMWoi4uXTItY/mlz75xj6nFY4jHSVFUJRsl1OjDYN4iV6V3Lt1O8/sLSxp97a6nHDPaXc73Eqzfd3E8HPbAA/KvH/2g/GvhP/hU2v8AhrQElv557U2lslrATAGLYPzdyOTkZye+a53xR4tvtbaea/uStrvZgjHoucgH6DAwMD8ea8i8ZapfLo14beKVBFKzKGHPzAsOPxqct5cX7WN/gi5LzasezjMjq4OnSqVXbnkotdUn5n//2Q",inline,opaque]'
+	--
+	' GIF\_b["data:image/gif;base64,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",inline,opaque]'
+	--
+	"\n\n\f[bold,true]System Icon Test\f[bold,default]\n"
+	--
+	'\_b["%SystemRoot%\system32\shell32.dll,1",inline]'
+	--
+	'\_b["%SystemRoot%\system32\shell32.dll,-13",inline]'
+	--
+	'\_b["%SystemRoot%\system32\shell32.dll,90",inline]'
+	--
+	'\_b["%SystemRoot%\system32\shell32.dll,-137",inline]'
+	
+}
+
+Choice_DEBUG_CALC
+{
+	_s = '100000000000000000000000000'
+	_s + ' ' + TOSTR(GETTYPE(_s))
+}
+
+Choice_DEBUG_EXEC
+{
+	if _argc {
+		'\![open,inputbox,OnInput_DEBUG_COMMAND,0,"' + REPLACE(_argv[0],'"','""') + '"]'
+	}
+	else {
+		'\![open,inputbox,OnInput_DEBUG_COMMAND,0]'
+	}
+}
+
+Choice_DEBUG_DELAY
+{
+	SHIORI3FW.SetDelayEvent('遅刻',5)
+}
+
+遅刻
+{
+	"\0\s[4]遅刻遅刻～。"
+}
+
+OnInput_DEBUG_COMMAND
+{
+	if STRLEN(reference[0]) == 0 {
+		return
+	}
+	
+	SETLASTERROR(0)
+	_text = TOSTR(EVAL(reference[0]))
+	
+	if GETLASTERROR {
+		"\h\f[bold,true]ERROR:%(GETLASTERROR)\f[bold,default]\n"
+	}
+	--
+	_text = REPLACE(_text,'\e','')
+	if SUBSTR(_text,0,3) == '?? ' { //フィルタをかける
+		_text = RE_REPLACE(_text,'\\(?=[^n])','\\')
+		"\_q%(_text)\_q"
+	}
+	else {
+		_text
+	}
+	--
+	Choice_DEBUG_EXEC(reference[0])
+}
+
+
+//---- ヘッドライン
+HEADLINECANCEL
+{
+	//---- キャンセルされた
+	"\0\s[0]はい。\e"
+}
+
+//---- メニュー選択タイムアウト ---------------------------------------------------------
+/*OnChoiceTimeout
+{
+}*/
+
+
+//---- 十得ナイフ ---------------------------------------------------------
+Choice_SWISSARMY
+{
+	'\![raiseplugin,8F8BCFB8-B27A-456f-9BA0-551484856DDC,OnMenuExec]'
+}
+
+OnSwissArmyKnifeMenu
+{
+	_noplugin = 0
+	_call_from_menu = 0
+	
+ 	if _argc && _argv[0] == 'noplugin' {
+ 		_call_from_menu = 1
+ 		_noplugin = 1
+	}
+	
+	'\u\s[10]\h\s[5]便利かもしれない機能です。\n\n[half]\u\s[11]かもしれないって何やねん。\h'
+	--
+	'\_q'
+	半分メニュー初期化
+	--
+	if _noplugin == 0 {
+		SHIORI3FW.RegisterTempVar('samenu_text','samenu_id')
+		
+		samenu_text = IARRAY
+		samenu_id = IARRAY
+		
+		_text = ""
+		_data = IARRAY
+		
+		foreach reference ; _ref {
+			_data = SPLIT(_ref,',',2)
+			_id = SPLIT(_data[1],',')
+			
+			samenu_text ,= _data[0]
+			samenu_id ,= _id[0]
+			
+			if _data[1] != 'cancel' {
+				_text += 半分メニュー(_data[0],_data[1])
+			}
+		}
+		_text
+	}
+	--
+	半分メニュー('Google計算機','MenuGoogleCalc')
+	--
+	半分メニュー('Pingを打つ','MenuPing')
+	--
+	半分メニュー('ゴミ箱を「爆破」','MenuTrash')
+	--
+	半分メニュー終了
+	--
+	'\n[half]'
+	--
+	if _call_from_menu {
+		メニュー('メインメニューに戻る','Choice_OpenMenu2nd') + '\n'
+	}
+	--
+	メニュー('メニューを閉じる','Choice_CANCEL')
+	--
+	'\_q'
+}
+
+容量表示
+{
+	_i = TOINT(_argv[0])
+	if _i > 10485760 {
+		_i = _i / 1048576;
+		"%(_i)MB"
+		return
+	}
+	if _i > 10240 {
+		_i = _i / 1024;
+		"%(_i)KB"
+		return
+	}
+	"%(_i)バイト"
+}
+
+OnSwissArmyKnifeExecute
+{
+	if reference[0] == 'empty_recycle_bin' {
+		if TOINT(reference[1]) {
+			"\u\s[10]\h\s[5]ごみ箱を空にしました。\w9\n%(reference[1])個のファイル、\w5%(容量表示(reference[2]))を削除しました。\w9\w9\uこまめにごみは捨てるんやで～。"
+		}
+		else {
+			"\u\s[10]\h\s[3]ごみ箱には何もありませんでした。\w9\nう～ん。\w9\w9\uなんで残念そうな顔しとるねん。"
+		}
+	}
+	elseif reference[0] == 'delete_tmpfile' {
+		"\u\s[10]\h\s[5]一時ファイルを削除しました。\w9\n%(reference[1])個のファイルがありました。"
+	}
+	elseif reference[0] != 'exit_windows' {
+		"\u\s[10]\h\s[5]"
+		--
+		_i = 0
+		foreach samenu_id; _id {
+			if _id == reference[0] {
+				samenu_text[_i]
+				break
+			}
+			_i += 1
+		}
+		--
+		"、\w5終了しました。\e"
+	}
+}
+
+//--音楽関係
+Choice_NOWPLAYING
+{
+	音楽情報メニュー表示
+}
+
+Choice_MUSIC_LANG
+{
+	音楽情報表示言語切替
+	Choice_CONTROL_PANEL(1)
+}
+
+
+//--Google計算機
+MenuGoogleCalc
+{
+	'\![open,inputbox,OnMenuGoogleCalcInput]'
+	--
+	'\u\s[10]\h\s[5]とりあえず、\w5この枠に計算式を打ち込んでみてください。\w9\w9\uよっぽど妙な書き方をせん限り、\w5たぶんいけると思うんやが……'
+}
+
+OnMenuGoogleCalcInput
+{
+	GoogleCalcExec(reference[0])
+}
+
+//--Ping
+MenuPing
+{
+	'\![open,inputbox,OnMenuPingInput]'
+	--
+	'\u\s[10]\h\s[5]この枠にPingを打ちたいホスト名を入力して下さい。\w9\w9\uちゃんとIPv6にも対応しとるで。'
+}
+
+OnMenuPingInput
+{
+	"\![execute,ping,--host=%(reference[0]),--count=5,--timeout=5000,--size=32,--event=menu_ping]"
+}
+
+OnPingProgress
+{
+	PingDisp(0)
+}
+
+OnPingComplete
+{
+	PingDisp(1)
+}
+
+PingDisp
+{
+	_n = ARRAYSIZE(reference)
+	
+	_scr = "\1\s[10]\0\s[5]\_q\![set,balloontimeout,0]"
+	
+	_c1 = CHR(1)
+	
+	_va = SPLIT(reference[1],_c1)
+	_src = _va[0]
+	_count = _va[1]
+	_ok = _va[2]
+	_ng = _va[3]
+	
+	_scr += "from %(_src)\n\n[half]"
+	_host = ''
+	
+	_rttmax = 0
+	_rttmin = 99999
+	_rttall = 0
+	_success = 0
+	
+	for _i = 2 ; _i < _n ; _i++ {
+		_va = SPLIT(reference[_i],_c1)
+		_err  = _va[0]
+		_host = _va[1]
+		_rtt  = TOINT(_va[2])
+		
+		if _err != 'OK' {
+		}
+		else {
+			_scr += "Reply from %(_host) time=%(_rtt)ms\n"
+			
+			_rttall += _rtt
+			if _rtt > _rttmax {
+				_rttmax = _rtt
+			}
+			elseif _rtt < _rttmin {
+				_rttmin = _rtt
+			}
+			_success += 1
+		}
+	}
+	
+	if _success >= 1 {
+		_scr += "\n[half]Ping statstics for %(_host)\n  Packets: Sent=%(_count) Recv=%(_ok) Lost=%(_ng)\n  RTT: Max=%(_rttmax) Min=%(_rttmin) Ave=%(_rttall / _success)"
+	}
+	_scr
+}
+
+//Trash
+MenuTrash
+{
+	_result = FUNCTIONEX('saori/GetDesktopIconRect.dll','query_trash',SHIORI3FW.HWnd[0])
+	if ( TOINT(_result) <= 0 ) {
+		"\1\s[10]\0\s[4]中になにもありませんよ？\w9\w9\u何か入ってる時に実行してや。"
+		return
+	}
+	
+	_result = FUNCTIONEX('saori/GetDesktopIconRect.dll','hwnd',SHIORI3FW.HWnd[0])
+	
+	trash_count = 0
+	
+	_result = FUNCTIONEX('saori/GetDesktopIconRect.dll','get','system:trash')
+	if STRLEN(_result) > 0 {
+		_result = SPLIT(_result,CHR(1))[2]
+		_result = SPLIT(_result,',')
+		
+		_left = TOINT(_result[0])
+		_top  = TOINT(_result[1])
+		
+		"\p[2]\_v[sound/bom.mp3]\![set,alignmenttodesktop,free]\w2\s[5000]\w2\![move,%(_left-120),%(_top-120),0,screen,left.top,left.top]\i[100]\_w[600]\![raise,OnTrashExec]\_w[7000]\s[-1]\![raise,OnTrashComplete]"
+	}
+	else {
+		"\![raise,OnTrashExec]\_w[1000]\s[-1]\![raise,OnTrashComplete]"
+	}
+}
+
+OnTrashExec : void
+{
+	_result = FUNCTIONEX('saori/GetDesktopIconRect.dll','empty_trash')
+}
+
+OnRecycleBinEmptied
+{
+	trash_items = TOINT(reference[0])
+	trash_size  = TOINT(reference[1])
+	"\C\![raise,OnTrashComplete]"
+}
+
+GetDisplaySizeText
+{
+	_s = TOINT(_argv[0])
+	_suffix = 'byte'
+	if _s >= 1024 {
+		_s = _s / 1024
+		_suffix = 'KB'
+	}
+	if _s >= 1024 {
+		_s = _s / 1024
+		_suffix = 'MB'
+	}
+	
+	"%(_s)%(_suffix)"
+}
+
+OnTrashComplete
+{
+	trash_count += 1
+	if ( trash_count >= 2 ) {
+		"\1\s[10]\h\s[5]%(trash_items)個、%(GetDisplaySizeText(trash_size))のファイルを爆破しました。\w9\w9\u\s[11]……消し炭にせんでええやろ……"
+	}
+}

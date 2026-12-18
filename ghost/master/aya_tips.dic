@@ -1,0 +1,189 @@
+
+KeisyouCutter
+{
+	RE_REPLACE(_argv[0],'(さん|くん|ちゃん|様|さま|殿)$','')
+}
+KeisyouFinder
+{
+	RE_GREP(_argv[0],'(さん|くん|ちゃん|様|さま|殿)$')
+}
+
+//---- http --------------------------------------------------------------
+OnExecuteHTTPComplete
+{
+	EVAL("OnExecuteHTTPComplete%(reference[1])")
+}
+
+OnExecuteHTTPFailure
+{
+	EVAL("OnExecuteHTTPFailure%(reference[1])")
+}
+
+//---- OnAiTalkイベント -----------------------------------------------------------------
+OnAiTalk
+{
+	//---- 通常のランダムトーク、ただしチェイン中はチェイントーク
+	if SHIORI3FW.IsChain {
+		lastTalk = ChainTalk
+	}
+	else {
+		lastTalk = RandomTalk
+	}
+	lastTalk //ここ！
+}
+
+//****　初期化
+
+#define GHOST_BOOTTIME_DIV (1000*60)
+
+ゴースト起動前の処理
+{
+	起動開始時間 = GETTICKCOUNT / GHOST_BOOTTIME_DIV
+	
+	OS情報取得 = 0
+	
+	//このへんはリロードにそなえて消さないこと！
+	if ! ISVAR('ネットワーク更新_自分') {
+		ネットワーク更新_自分 = 0
+	}
+	if ! ISVAR('ネットワーク更新_タイプ') {
+		ネットワーク更新_タイプ = ''
+	}
+	if ! ISVAR('ネットワーク更新_名前') {
+		ネットワーク更新_名前 = ''
+	}
+}
+
+ゴースト終了前の処理
+{
+	CVINT(起動時間保存)
+	起動時間保存 = 起動時間
+	
+	ERASEVAR('実行中環境名')
+	ERASEVAR('実行中環境バージョン')
+	
+	ERASEVAR('OS情報')
+	ERASEVAR('CPU情報')
+	ERASEVAR('メモリ情報')
+	ERASEVAR('OS情報取得')
+	
+	ERASEVAR('色深度')
+	ERASEVAR('画面解像度Y')
+	ERASEVAR('画面解像度X')
+	
+	ERASEVAR('名前')
+	ERASEVAR('誕生日')
+	
+	ERASEVAR('lastTalk')
+	
+	//このへんはリロードにそなえて消さないこと！
+	//ERASEVAR('ネットワーク更新_タイプ')
+	//ERASEVAR('ネットワーク更新_名前')
+	//ERASEVAR('ネットワーク更新_自分')
+}
+
+起動時間
+{
+	CVINT(起動時間保存)
+	起動時間保存 + ((GETTICKCOUNT / GHOST_BOOTTIME_DIV) - 起動開始時間)
+}
+
+//**** バージョン
+basewareversion : void
+{
+	実行中環境名 = reference[1]
+	実行中環境バージョン = reference[0]
+}
+
+OnNotifyOSInfo : void
+{
+	OS情報取得 = 1
+	
+	OS情報 = reference[0]
+	CPU情報 = reference[1]
+	メモリ情報 = reference[2]
+}
+
+OnDisplayChange : void
+{
+	色深度 = reference[0]
+	画面解像度X = reference[1]
+	画面解像度Y = reference[2]
+}
+
+OnNotifyUserInfo : void
+{
+	名前 = さくらスクリプト無効化(reference[0])
+	誕生日 = reference[2]
+}
+
+OnNotifyDressupInfo
+{
+	_n = ARRAYSIZE(reference)
+	_c = CHR(1)
+	
+	着せ替え眼鏡有効 = 0
+	着せ替えアンテナ有効 = 0
+	
+	for _i = 0 ; _i < _n ; _i++ {
+		_info = SPLIT(reference[_i],_c)
+		if TOINT(_info[0]) == 0 && TOINT(_info[4]) != 0 { //0はほげほげ側、4は有効無効
+			if '眼鏡' _in_ _info[2] {
+				着せ替え眼鏡有効 = 1
+			}
+			elseif 'アンテナ' _in_ _info[2] {
+				着せ替えアンテナ有効 = 1
+			}
+		}
+	}
+}
+
+//　要は里々wikiにもある「指定した日にちの曜日を取得する関数」です
+//　他の関数から呼ぶ場合と、YAYA as SAORIとして里々から呼ぶ場合の二つのルートを考えてます
+
+dayofweek
+{
+	_y    = ''
+	_m    = ''
+	_d    = ''
+	_mode = 0
+	if ARRAYSIZE(_argv) {
+		_y    = _argv[0]
+		_m    = _argv[1]
+		_d    = _argv[2]
+	}
+	elseif ARRAYSIZE(REQ.ARGS){
+		_y    = REQ.ARGS[0]
+		_m    = REQ.ARGS[1]
+		_d    = REQ.ARGS[2]
+		_mode = 1
+	}
+	else {
+		LOGGING('引数が空です')
+		-1
+		return
+	}
+
+	CVAUTO(_y)
+	CVAUTO(_m)
+	CVAUTO(_d)
+
+	if !(GETTYPE(_y) == 1 && GETTYPE(_m)==1 && GETTYPE(_d)==1) {
+		LOGGING('引数が数値ではありません')
+		-1
+		return
+	}
+
+	_x = (0,3,2,5,0,3,5,1,4,6,2,4)[_m - 1]
+	_y = _y - (_m < 3)
+	_z = (_y + _y / 4 - _y /100 + _y / 400 + _x + _d) % 7
+
+	_result = ('日','月','火','水','木','金','土')[_z]
+
+	if _mode {
+		RES.RESULT = _result
+	}
+	else{
+		_result
+	}
+}

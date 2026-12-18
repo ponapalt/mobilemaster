@@ -1,0 +1,846 @@
+///////// 文　ゴーストテンプレート
+///////// 音楽系反応辞書
+
+//*********************************************************************
+//起動・終了
+//必要な変数の初期化と消去
+//あやりりす非対応ゴーストの場合はこの関数を直接呼ぶこと
+
+ゴースト起動前の処理_MUSIC
+{
+	MUSIC_情報取得 = 0
+	MUSIC_起動中 = 0
+	
+	if STRLEN(MUSIC_音楽情報表示言語) == 0 {
+		MUSIC_音楽情報表示言語 = '日本語'
+	}
+	if ARRAYSIZE(MUSIC_プレイリスト非表示) == 0 {
+		MUSIC_プレイリスト非表示 = IARRAY
+	}
+}
+
+ゴースト終了前の処理_MUSIC
+{
+	ERASEVAR('MUSIC_情報取得')
+	ERASEVAR('MUSIC_起動中')
+	
+	ERASEVAR('MUSIC_プレイリストフィルタ') //互換 そのうち消すこと
+	
+	音楽情報消去
+}
+
+//変数消去
+
+音楽情報消去
+{
+	ERASEVAR('MUSIC_トラック')
+	ERASEVAR('MUSIC_アーティスト')
+	
+	ERASEVAR('MUSIC_アルバム')
+	ERASEVAR('MUSIC_ジャンル')
+	ERASEVAR('MUSIC_プレイリスト')
+	ERASEVAR('MUSIC_作曲')
+	ERASEVAR('MUSIC_評価')
+	ERASEVAR('MUSIC_再生回数')
+	ERASEVAR('MUSIC_再生時間')
+	ERASEVAR('MUSIC_ID')
+	
+	ERASEVAR('MUSIC_LIST_ソース')
+	ERASEVAR('MUSIC_LIST_プレイリスト')
+	
+	ERASEVAR('MUSIC_LIST_アーティスト')
+	ERASEVAR('MUSIC_LIST_アーティスト数')
+	ERASEVAR('MUSIC_LIST_アルバム')
+	ERASEVAR('MUSIC_LIST_アルバム数')
+	ERASEVAR('MUSIC_LIST_トラック数')
+
+}
+
+//起動イベント
+//フラグを立てるだけ
+OnITunesBoot
+{
+	MUSIC_起動中 = 1
+}
+
+//終了イベント
+//変数消去
+OnITunesExit
+{
+	MUSIC_起動中 = 0
+	MUSIC_情報取得 = 0
+	
+	音楽情報消去
+}
+
+//*********************************************************************
+//情報表示
+OnMusicPlay
+{
+	_ref = reference
+	reference = IARRAY
+	
+	reference[0] = _ref[0]
+	reference[1] = _ref[1]
+	
+	_c1 = CHR(1)
+	
+	reference[2] = 'album' + _c1 + _ref[2]
+	
+	_d = SPLIT(_ref[4],':',2)
+	if ARRAYSIZE(_d) == 1 {
+		reference[3] = 'duration' + _c1 + _d[0]
+	}
+	else {
+		reference[3] = 'duration' + _c1 + (TOINT(_d[0])*60 + TOINT(_d[1]))
+	}
+	
+	MUSIC_情報取得 = 1
+	OnMusicPlaySharedFunc
+}
+
+OnMusicPlayEx
+{
+	MUSIC_情報取得 = 2
+	OnMusicPlaySharedFunc
+}
+
+OnMusicPlaySharedFunc
+{
+	_n = ARRAYSIZE(reference)
+	for _i = 0 ; _i < _n ; _i++ {
+		reference[_i] = ZEN2HAN(reference[_i],'number,alphabet')
+	}
+	
+	MUSIC_起動中 = 1
+	
+	MUSIC_トラック = reference[0]
+	MUSIC_アーティスト = reference[1]
+
+	MUSIC_アルバム = ''
+	MUSIC_ジャンル = ''
+	MUSIC_ID = ''
+	MUSIC_プレイリスト = IARRAY
+	MUSIC_作曲 = ''
+	MUSIC_評価 = 0
+	MUSIC_再生回数 = 0
+	MUSIC_再生時間 = 0
+	
+	for _i = 2 ; _i < _n ; _i++ {
+		_tmp = SPLIT(reference[_i],CHR(1),2)
+		if _tmp[0] == 'album' {
+			MUSIC_アルバム = _tmp[1]
+		}
+		elseif _tmp[0] == 'composer' {
+			MUSIC_作曲 = _tmp[1]
+		}
+		elseif _tmp[0] == 'duration' {
+			MUSIC_再生時間 = TOINT(_tmp[1])
+		}
+		elseif _tmp[0] == 'genre' {
+			MUSIC_ジャンル = _tmp[1]
+		}
+		elseif _tmp[0] == 'playcount' {
+			MUSIC_再生回数 = TOINT(_tmp[1])
+		}
+		elseif _tmp[0] == 'playlist' {
+			MUSIC_プレイリスト = SPLIT(_tmp[1],CHR(1))
+		}
+		elseif _tmp[0] == 'rating' {
+			MUSIC_評価 = TOINT(_tmp[1])
+		}
+		elseif _tmp[0] == 'uniqueid' {
+			MUSIC_ID = _tmp[1]
+		}
+	}
+	
+	'\C'
+	--
+	音楽情報メニュー表示
+}
+
+//*********************************************************************
+//取得可能かどうか
+音楽情報取得可能
+{
+	プラグインの存在('6BDC58E1-2D7F-47f0-A74F-804F53A66A53')
+}
+
+//URLにエンコード
+音楽情報エンコード
+{
+	GETSTRURLENCODE(REPLACE(REPLACE(_argv[0],'音楽:',''),'　',' '),'UTF-8')
+}
+
+//*********************************************************************
+//言語取得
+//現在のところスタブのみ
+音楽情報表示言語
+{
+	MUSIC_音楽情報表示言語
+}
+
+//言語設定
+音楽情報表示言語切替
+{
+	if MUSIC_音楽情報表示言語 == '日本語' {
+		MUSIC_音楽情報表示言語 = '英語'
+	}
+	else {
+		MUSIC_音楽情報表示言語 = '日本語'
+	}
+}
+
+//*********************************************************************
+//存在チェック
+OnITunesPlayerState
+{
+	if reference[0] == 'not install' {
+		"\u\s[10]\h\s[3]対応する音楽再生ソフトがインストールされていません……\n\n\_a[http://www.apple.com/jp/itunes/]インストールしてみる\_a"
+		return
+	}
+	
+	if reference[0] == 'not exist' {
+		"\u\s[10]\h\s[3]対応する音楽再生ソフトが起動していません……\n\n\_a[OnGhostMenuMusicBoot]起動する\_a"
+		return
+	}
+	
+	MUSIC_起動中 = 1
+	if reference[0] == 'playing' {
+		"\![raiseplugin,6BDC58E1-2D7F-47f0-A74F-804F53A66A53,OnMusicPlayEx]"
+		return
+	}
+	音楽情報メニュー表示
+}
+
+//*********************************************************************
+//iTunes起動
+OnGhostMenuMusicBoot
+{
+	"\![raiseplugin,6BDC58E1-2D7F-47f0-A74F-804F53A66A53,OnITunesBoot]"
+}
+
+//*********************************************************************
+//再生
+音楽再生
+{
+	_array = SPLITPATH(_argv[0])
+	
+	_exts = ('.mp3','.m4a','.m4p','.m4b','.wav','.aif','.aiff','.aifc','.mid','.midi','.smf','.aac','.adts')
+	if ASEARCH(TOLOWER(_array[3]),_exts) < 0 {
+		return
+	}
+	'\![raiseplugin,6BDC58E1-2D7F-47f0-A74F-804F53A66A53,OnITunesPlay,' + エスケープ(_argv[0]) + ']'
+}
+
+//*********************************************************************
+//メニュー表示
+音楽情報メニュー表示
+{
+	if ! MUSIC_起動中 {
+		"\![raiseplugin,6BDC58E1-2D7F-47f0-A74F-804F53A66A53,OnITunesPlayerState]"
+		return
+	}
+	
+	_url = 'http://www.lastfm.jp/music/';
+	if MUSIC_音楽情報表示言語 == '英語' {
+		_url = 'http://www.last.fm/music/';
+	}
+	
+	if MUSIC_情報取得 {
+		_name = ''
+		
+		if MUSIC_アーティスト == '' {
+			_name = "\_!%(MUSIC_トラック)\_!"
+		}
+		else {
+			_name =  "\_a[%(_url)%(音楽情報エンコード(MUSIC_アーティスト))]\_!%(MUSIC_アーティスト)\_!\_a"
+			_name += " - "
+			_name += "\_a[%(_url)%(音楽情報エンコード(MUSIC_アーティスト))/_/%(音楽情報エンコード(MUSIC_トラック))]\_!%(MUSIC_トラック)\_!\_a"
+		}
+		
+		"\_q\u\s[10]\c\b[-1]\h\s[25]\b[0]\c\_n\f[bold,true]%(_name)\f[bold,default]\n\n[half]"
+		--
+		if MUSIC_アルバム != '' {
+			"・アルバム：\_!%(MUSIC_アルバム)\_!\n"
+		}
+		--
+		if MUSIC_作曲 != '' {
+			"・作曲：\_!%(MUSIC_作曲)\_!\n"
+		}
+		--
+		_durationtxt = '再生時間不明'
+		if MUSIC_再生時間 {
+			_durationtxt = STRFORM('$02d:$02d',MUSIC_再生時間 / 60,MUSIC_再生時間 % 60)
+		}
+		
+		if MUSIC_情報取得 >= 2 {
+			'・' + トラック評価表示(MUSIC_評価) + " / %(_durationtxt) / 再生回数%(MUSIC_再生回数)回\n"
+		}
+		else {
+			'・' + _durationtxt + '\n'
+		}
+	}
+	else {
+		"\u\s[10]\h\s[3]\_q\_n\f[bold,true](再生情報不明)\_n\f[bold,default]\n\n[half]"
+	}
+	--
+	if MUSIC_情報取得 >= 2 {
+		if ARRAYSIZE(MUSIC_プレイリスト) {
+			'・' + プレイリストアイコン(MUSIC_プレイリスト[3]) + "\_a[OnGhostMenuTrackChange][詳細]\_a \_a[OnGhostMenuMusicPlayExec,PlaylistCollection]\_!%(MUSIC_プレイリスト[0])/%(MUSIC_プレイリスト[1])\_!\_a\n"
+		}
+		else {
+			'・\_a[OnGhostMenuMusicPlayExec,PlaylistCollection]' + プレイリストアイコン('unknown') + '(不明)\_a\n'
+		}
+	}
+	--
+	if MUSIC_情報取得 >= 2 {
+		'\n[half]\_n'
+		--
+		"\_a[OnGhostMenuMusicPlayExec,PrevTrack]\_b[icon/prev.png,inline]前へ\_a \_a[OnGhostMenuMusicPlayExec,NextTrack]\_b[icon/next.png,inline]次へ\_a \_a[OnGhostMenuMusicPlayExec,Stop]\_b[icon/stop.png,inline]停止\_a \_a[OnGhostMenuMusicPlayExec,Pause]\_b[icon/pause.png,inline]一時停止\_a \_a[OnGhostMenuMusicPlayExec,Play]\_b[icon/play.png,inline]再生\_a \_a[OnGhostMenuMusicPlayExec,HeadTrack]\_b[icon/rewind.png,inline]巻戻し\_a"
+		--
+		'\n[120]'
+		--
+		if ARRAYSIZE(MUSIC_プレイリスト) {
+			プレイリスト状態(MUSIC_プレイリスト[5]) + ' '
+		}
+		--
+		"\_a[OnGhostMenuMusicPlayExec,EqualizerCollection]\_b[icon/eq.png,inline]イコライザ\_a"
+	}
+	--
+	'\_q'
+}
+
+OnGhostMenuMusicPlayExec
+{
+	_script = "\![raiseplugin,6BDC58E1-2D7F-47f0-A74F-804F53A66A53,OnITunes%(reference[0])"
+	_n = ARRAYSIZE(reference)
+	for _i = 1; _i < _n ; _i++ {
+		_script += ','
+		_script += エスケープ(reference[_i])
+	}
+	_script += ']'
+	_script
+	
+	--
+	if reference[0] == 'Stop' || reference[0] == 'Pause' || reference[0] == 'HeadTrack' {
+		音楽情報メニュー表示
+	}
+}
+
+OnGhostMenuTrackChange
+{
+	MUSIC_LIST_ソース = MUSIC_プレイリスト[0]
+	MUSIC_LIST_プレイリスト = MUSIC_プレイリスト[1]
+	
+	"\![raiseplugin,6BDC58E1-2D7F-47f0-A74F-804F53A66A53,OnITunesArtistCollection,%(エスケープ(MUSIC_プレイリスト[0])),%(エスケープ(MUSIC_プレイリスト[1]))]"
+}
+
+//*********************************************************************
+//
+トラック評価表示
+{
+	_ratetmp = TOINT(_argv[0]) / 20
+	
+	_txt = '\_a[OnGhostMenuTrackRatingChange,0]\_![\_!\_a'
+	
+	for _i = 1 ; _i <= 5 ; _i++ {
+		if _ratetmp >= _i {
+			_txt += "\_a[OnGhostMenuTrackRatingChange,%(_i*20)]★\_a"
+		}
+		else {
+			_txt += "\_a[OnGhostMenuTrackRatingChange,%(_i*20)]☆\_a"
+		}
+	}
+	
+	_txt += '\_a[OnGhostMenuTrackRatingChange,100]\_!]\_!\_a'
+	
+	_txt
+}
+
+OnGhostMenuTrackRatingChange
+{
+	"\C\_q\![raiseplugin,6BDC58E1-2D7F-47f0-A74F-804F53A66A53,OnITunesTrackConfig,%(エスケープ(MUSIC_プレイリスト[0])),%(エスケープ(MUSIC_プレイリスト[1])),%(MUSIC_ID),rating%(CHR(1))%(reference[0])]"
+	--
+	"\![raiseplugin,6BDC58E1-2D7F-47f0-A74F-804F53A66A53,OnMusicPlayEx]\_q"
+}
+
+//
+プレイリストアイコン
+{
+	if _argv[0] == 'Playlist' {
+		'\_b[icon/user.png,inline]'
+	}
+	elseif _argv[0] == 'SmartPlaylist' {
+		'\_b[icon/computer.png,inline]'
+	}
+	elseif _argv[0] == 'Folder' {
+		'\_b[icon/folder.png,inline]'
+	}
+	elseif _argv[0] == 'CD' {
+		'\_b[icon/cd.png,inline]'
+	}
+	elseif _argv[0] == 'Device' {
+		'\_b[icon/ipod.png,inline]'
+	}
+	else {
+		'\_b[icon/package.png,inline]'
+	}
+}
+
+//
+プレイリスト状態
+{
+	'\_a[OnGhostMenuMusicPlaylistStatusSwitch,shuffle]'
+	--
+	if 'shuffle' _in_ _argv[0] {
+		'\_b[icon/shuffle.png,inline]シャッフル'
+	}
+	else {
+		'\_b[icon/shuffle_disable.png,inline]通常再生中'
+	}
+	--
+	'\_a '
+	--
+	
+	'\_a[OnGhostMenuMusicPlaylistStatusSwitch,songrepeat]'
+	--
+	if 'repeatone' _in_ _argv[0] {
+		'\_b[icon/repeatone.png,inline]１曲繰り返し'
+	}
+	elseif 'repeat' _in_ _argv[0] {
+		'\_b[icon/repeat.png,inline]全曲繰り返し'
+	}
+	else {
+		'\_b[icon/repeat_disable.png,inline]繰り返しなし'
+	}
+	--
+	'\_a'
+}
+
+//
+OnGhostMenuMusicPlaylistStatusSwitch
+{
+	"\C\_q\![raiseplugin,6BDC58E1-2D7F-47f0-A74F-804F53A66A53,OnITunesPlaylistConfig,%(エスケープ(MUSIC_プレイリスト[0])),%(エスケープ(MUSIC_プレイリスト[1])),"
+	--
+	if reference[0] == 'shuffle' {
+		if 'shuffle' _in_ MUSIC_プレイリスト[5] {
+			"shuffle%(CHR(1))false"
+		}
+		else {
+			"shuffle%(CHR(1))true"
+		}
+	}
+	else {
+		if 'repeatone' _in_ MUSIC_プレイリスト[5] {
+			"songrepeat%(CHR(1))all"
+		}
+		elseif 'repeat' _in_ MUSIC_プレイリスト[5] {
+			"songrepeat%(CHR(1))off"
+		}
+		else {
+			"songrepeat%(CHR(1))one"
+		}
+	}
+	--
+	']'
+	--
+	"\![raiseplugin,6BDC58E1-2D7F-47f0-A74F-804F53A66A53,OnMusicPlayEx]\_q"
+}
+
+//*********************************************************************
+//イコライザリスト表示
+OnITunesEqualizerCollection
+{
+	'\b[2]\t\![set,choicetimeout,-1]\u\s[10]\h\s[5]どれに切り替えますか？\_q\_n\n\n[half]'
+	--
+	_script = ''
+	半分メニュー初期化
+	
+	_n = ARRAYSIZE(reference)
+	for _i = 0; _i <= _n; _i++ {
+		if STRLEN(reference[_i]) {
+			_script += 半分メニュー(reference[_i],'OnGhostMenuMusicEQSwitch',reference[_i])
+		}
+	}
+	
+	_script + '\n\n[half]'
+	--
+	メニュー('情報表示に戻る','音楽情報メニュー表示') + '\n'
+	--
+	メニュー('閉じる','CANCEL') + '\n'
+	--
+	'\_q'
+}
+
+OnGhostMenuMusicEQSwitch
+{
+	"\![raiseplugin,6BDC58E1-2D7F-47f0-A74F-804F53A66A53,OnITunesEqualizer,%(エスケープ(reference[0]))]"
+	--
+	音楽情報メニュー表示
+}
+
+//*********************************************************************
+//階層表示
+音楽情報階層表示
+{
+	"\![*]\_a[OnITunesPlaylistCollection]\_!%(MUSIC_LIST_ソース)\_!\_a > "
+	--
+	//プレイリスト
+	_txt = MUSIC_LIST_プレイリスト
+	_anchor = ''
+	
+	if MUSIC_LIST_アーティスト数 {
+		_txt += "(%(MUSIC_LIST_アーティスト数))"
+	}
+	
+	if _argv[0] == 2 || MUSIC_LIST_アーティスト数 == 1 {
+		"\_!%(_txt)\_!"
+	}
+	else {
+		"\_a[OnGhostMenuMusicPlayExec,ArtistCollection,%(エスケープ(MUSIC_LIST_ソース)),%(エスケープ(MUSIC_LIST_プレイリスト))]\_!%(_txt)\_!\_a"
+	}
+	--
+	//アーティスト
+	if _argv[0] >= 3 {
+		if STRLEN(MUSIC_LIST_アーティスト) {
+			_txt = MUSIC_LIST_アーティスト
+			_anchor = MUSIC_LIST_アーティスト
+		}
+		else {
+			_txt = 'すべて'
+			_anchor = ''
+		}
+		if MUSIC_LIST_アルバム数 {
+			_txt += "(%(MUSIC_LIST_アルバム数))"
+		}
+		
+		if _argv[0] == 3 || MUSIC_LIST_アルバム数 == 1 {
+			" > \_!%(_txt)\_!"
+		}
+		else {
+			" > \_a[OnGhostMenuMusicArtistSwitch,%(エスケープ(_anchor))]\_!%(_txt)\_!\_a"
+		}
+	}
+	--
+	//アルバム
+	if _argv[0] >= 4 {
+		if STRLEN(MUSIC_LIST_アルバム) {
+			_txt = MUSIC_LIST_アルバム
+			_anchor = MUSIC_LIST_アルバム
+		}
+		else {
+			_txt = 'すべて'
+			_anchor = ''
+		}
+		if MUSIC_LIST_トラック数 {
+			_txt += "(%(MUSIC_LIST_トラック数))"
+		}
+		
+		if _argv[0] == 4 || MUSIC_LIST_アルバム数 == 1 {
+			" > \_!%(_txt)\_!"
+		}
+		else {
+			" > \_a[OnGhostMenuMusicAlbumSwitch,%(エスケープ(_anchor))]\_!%(_txt)\_!\_a"
+		}
+	}
+}
+
+//*********************************************************************
+//アーティストリスト表示
+OnITunesArtistCollection
+{
+	MUSIC_LIST_アーティスト数 = ARRAYSIZE(reference)
+	ERASEVAR('MUSIC_LIST_アルバム数')
+	ERASEVAR('MUSIC_LIST_トラック数')
+	
+	if ARRAYSIZE(reference) == 1 {
+		OnGhostMenuMusicArtistSwitch
+		return
+	}
+	'\b[2]\t\![set,choicetimeout,-1]\u\s[10]\h\s[5]どれに切り替えますか？\_q\n\n[half]'
+	--
+	音楽情報階層表示(2)
+	--
+	'\_n\n\n[half]'
+	--
+	_n = ARRAYSIZE(reference)
+	_script = ''
+	
+	for _i = 0; _i <= _n; _i++ {
+		if STRLEN(reference[_i]) {
+			_script += '\_b[icon/music.png,inline]\_l[14]'
+			_script += "\_a[OnGhostMenuMusicArtistSwitch,%(エスケープ(reference[_i]))]\_!" + SHIORI3FW.MakeJustText(reference[_i],46) + '\_!\_a\n'
+		}
+	}
+	
+	_script += '\_b[icon/music.png,inline]\_l[14]'
+	_script += "\_a[OnGhostMenuMusicArtistSwitch,]\_!" +  SHIORI3FW.MakeJustText('[すべて]',46) + '\_!\_a\n'
+	
+	_script + '\n[half]'
+	--
+	メニュー('すべてのトラックを表示','OnGhostMenuMusicShowAllTrack') + '\n'
+	--
+	メニュー('情報表示に戻る','音楽情報メニュー表示') + '\n'
+	--
+	メニュー('閉じる','CANCEL') + '\n'
+	--
+	'\_q'
+}
+
+OnGhostMenuMusicArtistSwitch
+{
+	MUSIC_LIST_アーティスト = reference[0]
+	"\![raiseplugin,6BDC58E1-2D7F-47f0-A74F-804F53A66A53,OnITunesAlbumCollection,%(エスケープ(MUSIC_LIST_ソース)),%(エスケープ(MUSIC_LIST_プレイリスト))"
+	--
+	if STRLEN(MUSIC_LIST_アーティスト) {
+		",%(エスケープ(MUSIC_LIST_アーティスト))"
+	}
+	--
+	']'
+}
+
+//*********************************************************************
+//アルバムリスト表示
+OnITunesAlbumCollection
+{
+	MUSIC_LIST_アルバム数 = ARRAYSIZE(reference)
+	ERASEVAR('MUSIC_LIST_トラック数')
+
+	if ARRAYSIZE(reference) == 1 {
+		OnGhostMenuMusicAlbumSwitch
+		return
+	}
+	'\b[2]\t\![set,choicetimeout,-1]\u\s[10]\h\s[5]どれに切り替えますか？\_q\n\n[half]'
+	--
+	音楽情報階層表示(3)
+	--
+	'\_n\n\n[half]'
+	--
+	_n = ARRAYSIZE(reference)
+	_script = ''
+	
+	for _i = 0; _i <= _n; _i++ {
+		if STRLEN(reference[_i]) {
+			_script += '\_b[icon/music.png,inline]\_l[14]'
+			_script += "\_a[OnGhostMenuMusicAlbumSwitch,%(エスケープ(reference[_i]))]\_!" + SHIORI3FW.MakeJustText(reference[_i],46) + '\_!\_a\n'
+		}
+	}
+	
+	_script += '\_b[icon/music.png,inline]\_l[14]'
+	_script += "\_a[OnGhostMenuMusicAlbumSwitch,]\_!" +  SHIORI3FW.MakeJustText('[すべて]',46) + '\_!\_a\n'
+	
+	_script + '\n[half]'
+	--
+	メニュー('すべてのトラックを表示','OnGhostMenuMusicShowAllTrack') + '\n'
+	--
+	メニュー('情報表示に戻る','音楽情報メニュー表示') + '\n'
+	--
+	メニュー('閉じる','CANCEL') + '\n'
+	--
+	'\_q'
+}
+
+OnGhostMenuMusicAlbumSwitch
+{
+	MUSIC_LIST_アルバム = reference[0]
+	"\![raiseplugin,6BDC58E1-2D7F-47f0-A74F-804F53A66A53,OnITunesTrackCollection,%(エスケープ(MUSIC_LIST_ソース)),%(エスケープ(MUSIC_LIST_プレイリスト))"
+	--
+	if STRLEN(MUSIC_LIST_アルバム) {
+		",%(エスケープ(MUSIC_LIST_アーティスト)),%(エスケープ(MUSIC_LIST_アルバム))"
+	}
+	elseif STRLEN(MUSIC_LIST_アーティスト) {
+		",%(エスケープ(MUSIC_LIST_アーティスト))"
+	}
+	--
+	']'
+}
+
+//*********************************************************************
+//すべて表示
+OnGhostMenuMusicShowAllTrack
+{
+	MUSIC_LIST_アルバム = ''
+	MUSIC_LIST_アーティスト = ''
+	
+	"\![raiseplugin,6BDC58E1-2D7F-47f0-A74F-804F53A66A53,OnITunesTrackCollection,%(エスケープ(MUSIC_LIST_ソース)),%(エスケープ(MUSIC_LIST_プレイリスト))]"
+}
+
+//*********************************************************************
+//トラックリスト表示
+OnITunesTrackCollection
+{
+	MUSIC_LIST_トラック数 = ARRAYSIZE(reference)
+	
+	'\b[2]\t\![set,choicetimeout,-1]\u\s[10]\h\s[5]どれに切り替えますか？\_q\n\n[half]'
+	--
+	音楽情報階層表示(4)
+	--
+	'\_n\n\n[half]'
+	--
+	_script = ''
+	
+	_n = ARRAYSIZE(reference)
+	_c1 = CHR(1)
+	
+	for _i = 0; _i <= _n; _i++ {
+		if STRLEN(reference[_i]) {
+			_a = SPLIT(reference[_i],_c1)
+			if MUSIC_ID == _a[1] || (STRLEN(MUSIC_ID) == 0 && MUSIC_トラック == _a[0]) {
+				_script += '\_b[icon/play.png,inline]\_l[14]'
+				_script += "\_!" + SHIORI3FW.MakeShortText(_a[0],44) + '\_!\n'
+			}
+			else {
+				_script += '\_b[icon/music.png,inline]\_l[14]'
+				_script += "\_a[OnGhostMenuMusicTrackSwitch,%(_a[1])]\_!" + SHIORI3FW.MakeJustText(_a[0],44) + '\_!\_a\n'
+			}
+		}
+	}
+	
+	_script + '\n[half]'
+	--
+	メニュー('情報表示に戻る','音楽情報メニュー表示') + '\n'
+	--
+	メニュー('閉じる','CANCEL') + '\n'
+	--
+	'\_q'
+}
+
+OnGhostMenuMusicTrackSwitch
+{
+	"\![raiseplugin,6BDC58E1-2D7F-47f0-A74F-804F53A66A53,OnITunesPlay,%(エスケープ(MUSIC_LIST_ソース)),%(エスケープ(MUSIC_LIST_プレイリスト)),%(エスケープ(reference[0]))]"
+}
+
+//*********************************************************************
+//プレイリスト表示
+OnITunesPlaylistCollection
+{
+	_script = '\b[2]\t\![set,choicetimeout,-1]\u\s[10]\h\s[5]どれに切り替えますか？\_q\_n\n'
+	_titlesave = ''
+	
+	//ソートしなおし
+	_n = ARRAYSIZE(reference)
+	_c1 = CHR(1)
+	
+	for _i = 0; _i <= _n; _i++ {
+		_array = SPLIT(reference[_i],_c1)
+		_title = _array[0]
+		if 'Playlist' _in_ _array[3] || 'User' _in_ _array[3] {
+			_title += '/プレイリスト'
+		}
+		elseif 'CD' == _array[3] {
+			_title = 'CD/DVD'
+		}
+		reference[_i] = JOIN(_title,_array,_c1)
+	}
+	
+	_assist = ''
+	
+	for _i = 0; _i <= (_n - 1); _i++ {
+		for _j = _i; _j <= _n; _j++ {
+			_a1 = SPLIT(reference[_i],_c1)
+			_a2 = SPLIT(reference[_j],_c1)
+			
+			if _a1[0] > _a2[0] {	// >:小さい順　<:大きい順
+				_assist = reference[_i]
+				reference[_i] = reference[_j]
+				reference[_j] = _assist
+			}
+			elseif _a1[0] == _a2[0] {
+				if _a1[4] > _a2[4] {	// >:小さい順　<:大きい順
+					_assist = reference[_i]
+					reference[_i] = reference[_j]
+					reference[_j] = _assist
+				}
+				elseif _a1[4] == _a2[4] {
+					if _a1[2] > _a2[2] {	// >:小さい順　<:大きい順
+						_assist = reference[_i]
+						reference[_i] = reference[_j]
+						reference[_j] = _assist
+					}
+				}
+			}
+		}
+	}
+	
+	//メニュー構築
+	foreach reference ; _ref {
+		_array = SPLIT(_ref,_c1)
+		_num = TOINT(_array[3])
+		if _num {
+			_title = _array[0]
+			
+			_hide = 0
+			if ASEARCH(_title,MUSIC_プレイリスト非表示) >= 0 {
+				_hide = 1
+			}
+			
+			if _titlesave != _title {
+				_titlesave = _title
+				_script += "\n[half]\_a[OnGhostMenuPlaylistShowHide,%(エスケープ(_title))]"
+				if _hide {
+					_script += "▽\_a%(_title)\n"
+				}
+				else {
+					_script += "▼\_a\f[bold,true]%(_title)\f[bold,default]─────\n"
+				}
+			}
+			
+			if _hide {
+				continue
+			}
+			
+			_durationtxt = ''
+			_time = TOINT(_array[5])
+			if _time {
+				_durationtxt = STRFORM('/$02d:$02d',_time / 60,_time % 60)
+			}
+			
+			_icon = プレイリストアイコン(_array[4])
+			_icon += '\_l[26]'
+			
+			_songsel = "\_a[OnGhostMenuMusicSelectExec,%(エスケープ(_array[1])),%(エスケープ(_array[2]))]\_![詳細]\_!\_a "
+			_text = "\_!%(_array[2])\_!：%(_num)項目%(_durationtxt)"
+			if _array[1] == MUSIC_プレイリスト[0] && _array[2] == MUSIC_プレイリスト[1] {
+				_script += '\_b[icon/play.png,inline]' + _icon + _songsel + _text + '\n'
+			}
+			else {
+				_script += '\_l[12]'
+				_script += _icon + _songsel + "\_a[OnGhostMenuMusicPlaylistSwitch,%(エスケープ(_array[1])),%(エスケープ(_array[2]))]" + _text + '\_a ' + '\n'
+			}
+			
+		}
+	}
+	_script + '\n[half]'
+	--
+	メニュー('情報表示に戻る','音楽情報メニュー表示') + '\n'
+	--
+	メニュー('閉じる','CANCEL') + '\n'
+	--
+	'\_q'
+}
+
+OnGhostMenuMusicSelectExec
+{
+	MUSIC_LIST_ソース = reference[0]
+	MUSIC_LIST_プレイリスト = reference[1]
+	
+	"\![raiseplugin,6BDC58E1-2D7F-47f0-A74F-804F53A66A53,OnITunesArtistCollection,%(エスケープ(reference[0])),%(エスケープ(reference[1]))]"
+}
+
+OnGhostMenuMusicPlaylistSwitch
+{
+	"\![raiseplugin,6BDC58E1-2D7F-47f0-A74F-804F53A66A53,OnITunesPlay,%(エスケープ(reference[0])),%(エスケープ(reference[1]))]"
+}
+
+OnGhostMenuPlaylistShowHide
+{
+	_found = ASEARCH(reference[0],MUSIC_プレイリスト非表示)
+	if _found < 0 {
+		MUSIC_プレイリスト非表示 ,= reference[0]
+	}
+	else {
+		MUSIC_プレイリスト非表示[_found] = IARRAY
+	}
+	"\![raiseplugin,6BDC58E1-2D7F-47f0-A74F-804F53A66A53,OnITunesPlaylistCollection]"
+}

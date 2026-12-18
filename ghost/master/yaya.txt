@@ -1,0 +1,50 @@
+//******************************************************************************
+// 文　ゴーストテンプレート
+// yaya.txt (設定ファイル)
+// original written by umeici.
+// change by yaya develop team.
+//******************************************************************************
+
+//---- 文字コード -------------------------------------------------------
+charset.dic, Shift_JIS
+charset.output, UTF-8
+charset.file, Shift_JIS
+charset.save, UTF-8
+charset.save.old, Shift_JIS
+charset.extension, Shift_JIS
+
+//---- システム辞書 -------------------------------------------------------
+include, system_config.txt		// YAYA:設定辞書。必ず最初に指定すること。
+include, lilith_config.txt		// YAYA:設定辞書。必ず最初に指定すること。
+
+//---- ゴースト ---------------------------------------------------------------------
+dic, aya_googlecalc.dic		// GoogleCalc
+dic, aya_tips.dic			// その他拡張
+dic, aya_word.dic			// 単語辞書
+dic, aya_string.dic			// 文字列リソース辞書
+dic, aya_aitalk.dic			// ランダムトーク辞書
+dic, aya_bootend.dic		// 起動/終了/切り替えトーク辞書
+dic, aya_mouse.dic			// マウス入力関連辞書
+dic, aya_menu.dic			// メニュー処理辞書
+//dic, aya_app.dic			// 汎用アプリケーション/どりふ/きのこ辞書
+dic, yaya_anchor_lib.txt	// 用語解説
+dic, yaya_anchor.txt		// 用語解説
+dic, aya_etc.dic			// 種々のイベント辞書
+dic, aya_change.dic			// ゴースト切り替え
+dic, aya_music.dic			// 音楽系
+dic, aya_battery.dic		// バッテリー
+dic, aya_property.dic		// OnGetProperty等対応
+dic, aya_gainer.dic			// Gainer制御テスト
+dic, aya_dstore.ayc
+
+//---- 実行ログ -------------------------------------------------------------------------
+// log, ayame.log		// 実行ログをayame.logに記録します。開発時には記録しておいたほうが良いです。
+
+//------------------------------------------------------------------------------
+//セーブファイル暗号化
+// onにするとセーブファイルを暗号化します。
+// 【注意】一度onにするとoffにしてもセーブファイルを削除するまで
+// 暗号化のままになります！
+//------------------------------------------------------------------------------
+// save.encode,on
+
