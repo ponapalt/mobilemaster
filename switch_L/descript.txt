@@ -1,8 +1,9 @@
+charset,UTF-8
 type,balloon
 name,switch_L
 id,switch_L
 craftman,Wiz.
-craftmanw,Wizš
+craftmanw,Wizâ˜…
 craftmanurl,http://www.2chu.net/wiz.stargazer/
 homeurl,http://ssp.shillest.net/ghost/mobilemaster-balloon/
 

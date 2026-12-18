@@ -1,7 +1,8 @@
+charset,UTF-8
 type,balloon
 name,switch_L
 directory,switch_L
 refresh,1
-script,\h\s[0]u%lastobjectnamev\n\n‚ÌƒCƒ“ƒXƒg[ƒ‹‚ª–³–‚ÉI—¹‚µ‚Ü‚µ‚½B\e
+script,\h\s[0]ã€Œ%lastobjectnameã€\n\nã®ã‚¤ãƒ³ã‚¹ãƒˆãƒ¼ãƒ«ãŒç„¡äº‹ã«çµ‚äº†ã—ã¾ã—ãŸã€‚\e
 
 
