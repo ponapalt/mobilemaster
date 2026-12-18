@@ -18,3 +18,4 @@ icon,icon.ico
 icon.minimize,icon_minimize.ico
 
 homeurl,https://ponadocs.shillest.net/mobilemaster/
+metainfo,https://ponadocs.shillest.net/mobilemaster/.ukagaka/

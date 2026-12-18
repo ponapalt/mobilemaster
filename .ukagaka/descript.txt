@@ -1,0 +1,12 @@
+//meta info
+type,ghost
+name,the "MobileMaster"
+uuid,J6HaOvAPIp8e27m0OGVsBA==
+sakura.name,マリ
+kero.name,CRTゅう
+has_terms,0
+craftman,[SSPBT/GL04]Team "GhostHackers"
+craftmanurl,http://ssp.shillest.net/
+homeurl,https://ponadocs.shillest.net/mobilemaster/
+languages,Japanese
+tags,all-ages,original,female,non-human,tool,communicate
